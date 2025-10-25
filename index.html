@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indefinite Pronoun Multi-Deck Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-primary: #5b21b6; /* Violet 700 */
+            --color-secondary: #9333ea; /* Violet 600 */
+            --color-accent: #facc15; /* Yellow 400 */
+            
+            /* Deck Colors */
+            --deck-red: #ef4444;    /* Red 500 */
+            --deck-yellow: #facc15; /* Yellow 400 */
+            --deck-blue: #3b82f6;   /* Blue 500 */
+            --deck-cyan: #06b6d4;   /* Cyan 500 */
+            --deck-violet: #8b5cf6; /* Violet 500 */ 
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+        .header-gradient {
+            background-image: linear-gradient(to right, var(--color-primary), var(--color-secondary));
+        }
+        
+        /* Deck Selection Card Styling */
+        .deck-card {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 3px solid transparent;
+        }
+        .deck-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        }
+        .deck-card.selected {
+            border-style: dashed;
+            box-shadow: 0 0 0 4px var(--color);
+            transform: translateY(-2px);
+        }
+        .deck-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Option Button Styling (V2) */
+        .option-button {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 14px;
+            background-color: #ffffff;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            text-align: left;
+            transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            min-height: 56px; 
+        }
+        .option-button:hover:not(:disabled) {
+            background-color: #f3f4f6;
+            border-color: var(--color-secondary);
+            transform: scale(1.01);
+        }
+        .option-button:disabled {
+            cursor: not-allowed;
+        }
+        .option-button.correct {
+            background-color: #dcfce7; 
+            border-color: #10b981; 
+            font-weight: 600;
+        }
+        .option-button.incorrect {
+            background-color: #fee2e2; 
+            border-color: #ef4444; 
+            font-weight: 600;
+        }
+        .option-key {
+            font-weight: 800;
+            color: var(--color-primary);
+            min-width: 30px;
+            margin-right: 16px;
+        }
+        #feedbackContainer p {
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+
+    <header class="text-center mb-10">
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-gray-800">
+            <span class="text-transparent bg-clip-text header-gradient">
+                Multi-Deck Grammar Challenge
+            </span>
+        </h1>
+        <p class="text-xl text-gray-600 mt-2">5 Decks | 50 Questions: Indefinite Pronouns & Quantifiers</p>
+    </header>
+
+    <main class="max-w-4xl mx-auto flex flex-col items-center">
+        
+        <div id="deckSelectionArea" class="w-full">
+            <h2 class="text-2xl font-bold text-gray-700 mb-6 text-center">
+                Select Your Deck (10 Questions Each)
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4" id="deckSelector">
+                <!-- Deck cards will be injected here -->
+            </div>
+            
+            <div id="deckStatus" class="mt-8 p-4 bg-indigo-100 text-indigo-800 rounded-lg text-sm font-medium w-full text-center shadow-md">
+                Please select a deck to start the quiz!
+            </div>
+        </div>
+        
+    </main>
+
+    <div id="questionModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl transform transition-all duration-300">
+            <div class="header-gradient text-white p-5 rounded-t-xl flex justify-between items-center" id="modalHeader">
+                <div>
+                    <h3 class="text-2xl font-bold">Topic: <span id="cardTopic"></span></h3>
+                    <span id="cardLevel" class="text-sm italic opacity-80"></span>
+                </div>
+                <div class="text-right text-sm font-mono opacity-90">
+                    Card <span id="cardId"></span>/50
+                </div>
+            </div>
+            <div class="p-6">
+                <p id="cardQuestion" class="text-xl font-semibold text-gray-800 mb-6 border-b pb-4"></p>
+
+                <div id="optionsContainer" class="space-y-4 mb-6">
+                    <!-- Options injected here -->
+                </div>
+                
+                <div id="feedbackContainer" class="p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200 hidden">
+                    <p class="text-lg font-bold text-gray-700 mb-2" id="feedbackTitle"></p>
+                    <p class="text-sm text-gray-600" id="feedbackExplanation"></p>
+                </div>
+
+                <div id="checkFeedback" class="text-sm text-red-600 h-4 mt-3 text-center"></div>
+
+                <button id="closeModalButton" onclick="window.closeQuestionModal()" class="w-full mt-6 py-3 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded-xl transition duration-200 shadow-lg hidden">
+                    Return to Deck Selection
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        
+        let currentCard = null;
+        let activeDeckId = null; 
+        const totalCards = 50; 
+        let cardStatus = {}; // {1: 'remaining', 2: 'mastered', ...}
+        
+        const DECK_MAP = [
+            { id: 'red', name: 'Red Deck', icon: '🔴', color: 'var(--deck-red)', description: 'Negative/Any- and Specific Quantifiers.' },
+            { id: 'yellow', name: 'Yellow Deck', icon: '🟡', color: 'var(--deck-yellow)', description: 'Questions, Conditionals, and Some- vs Any-.' },
+            { id: 'blue', name: 'Blue Deck', icon: '🔵', color: 'var(--deck-blue)', description: 'Quantifiers: All, Some, None, Both, Much, Many.' },
+            { id: 'cyan', name: 'Cyan Deck', icon: '🟢', color: 'var(--deck-cyan)', description: 'No- Pronouns and Affirmative Negative Meanings.' },
+            { id: 'violet', name: 'Violet Deck', icon: '🟣', color: 'var(--deck-violet)', description: 'Every- Pronouns and Universal Scope.' }
+        ];
+
+        // --- DOM Elements ---
+        const deckSelectorEl = document.getElementById('deckSelector');
+        const deckSelectionAreaEl = document.getElementById('deckSelectionArea');
+        const modalHeaderEl = document.getElementById('modalHeader');
+        
+        const cardCountEl = document.getElementById('cardCount');
+        const deckStatusEl = document.getElementById('deckStatus');
+        const questionModal = document.getElementById('questionModal');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackContainer = document.getElementById('feedbackContainer');
+        const feedbackTitle = document.getElementById('feedbackTitle');
+        const feedbackExplanation = document.getElementById('feedbackExplanation');
+        const closeModalButton = document.getElementById('closeModalButton');
+        
+        // --- Card Deck Data (50 Questions) ---
+        const CARD_DECK = [
+            { id: 1, deck: 'red', topic: 'IP: Negative (Any-)', question: 'I searched for my phone **( )**, but I couldn\'t find it.', options: { A: 'I searched for my phone somewhere, but I couldn\'t find it.', B: 'I searched for my phone nowhere, but I couldn\'t find it.', C: 'I searched for my phone anywhere, but I couldn\'t find it.', D: 'I searched for my phone everywhere, but I couldn\'t find it.' }, correctKey: 'C', correctText: 'I searched for my phone anywhere, but I couldn\'t find it.', explanation: "Use **'anywhere'** with the negative verb (*couldn't find*).", level: 'B1' },
+            { id: 2, deck: 'violet', topic: 'IP: Every- (Universal)', question: 'The concert was full. **( )** had a ticket.', options: { A: 'Everyone had a ticket.', B: 'Someone had a ticket.', C: 'No one had a ticket.', D: 'Anyone had a ticket.' }, correctKey: 'A', correctText: 'Everyone had a ticket.', explanation: "**'Everyone'** means all people, fitting the context of a full concert.", level: 'B1' },
+            { id: 3, deck: 'yellow', topic: 'IP: Some- (Affirmative)', question: 'I heard a noise. **( )** is at the door.', options: { A: 'Everyone is at the door.', B: 'Someone is at the door.', C: 'No one is at the door.', D: 'Anything is at the door.' }, correctKey: 'B', correctText: 'Someone is at the door.', explanation: "**'Someone'** refers to an unknown, specific person. Used in affirmative sentences.", level: 'B1' },
+            { id: 4, deck: 'blue', topic: 'Quantifiers: All/None', question: 'The files are on the desk. **( )** are important and must be checked.', options: { A: 'All of them are important and must be checked.', B: 'None of them are important and must be checked.', C: 'Any of them are important and must be checked.', D: 'Something is important and must be checked.' }, correctKey: 'A', correctText:'All of them are important and must be checked.', explanation: "**'All of them'** refers to the entire group (*The files*).", level: 'B1' },
+            { id: 5, deck: 'red', topic: 'IP: Question (Any-)', question: 'Do you need **( )** from the grocery store?', options: { A: 'Do you need something from the grocery store?', B: 'Do you need anything from the grocery store?', C: 'Do you need everything from the grocery store?', D: 'Do you need nothing from the grocery store?' }, correctKey: 'B', correctText: 'Do you need anything from the grocery store?', explanation: "**'Anything'** is the standard indefinite pronoun for things in general questions.", level: 'B1' },
+            { id: 6, deck: 'cyan', topic: 'IP: No- (Subject)', question: 'The stadium was empty. **( )** was playing.', options: { A: 'Someone was playing.', B: 'Anyone was playing.', C: 'No one was playing.', D: 'Everyone was playing.' }, correctKey: 'C', correctText: 'No one was playing.', explanation: "**'No one'** is used as the subject to indicate zero people. It makes the verb positive.", level: 'B1' },
+            { id: 7, deck: 'blue', topic: 'Quantifiers: Some/None', question: 'I saw five movies last month, but **( )** were very good.', options: { A: 'All of them were very good.', B: 'Some of them were very good.', C: 'None of them were very good.', D: 'Anything were very good.' }, correctKey: 'B', correctText: 'Some of them were very good.', explanation: "**'Some of them'** refers to a portion of the group (*five movies*).", level: 'B1' },
+            { id: 8, deck: 'violet', topic: 'IP: Every- (Thing)', question: 'The thief took **( )** valuable from the house.', options: { A: 'The thief took something valuable from the house.', B: 'The thief took anything valuable from the house.', C: 'The thief took nowhere valuable from the house.', D: 'The thief took everything valuable from the house.' }, correctKey: 'D', correctText: 'The thief took everything valuable from the house.', explanation: "**'Everything'** means all things, implying a complete action.", level: 'B1' },
+            { id: 9, deck: 'cyan', topic: 'IP: No- (Thing)', question: 'There is **( )** to see in that boring town.', options: { A: 'There is anything to see in that boring town.', B: 'There is somewhere to see in that boring town.', C: 'There is everywhere to see in that boring town.', D: 'There is nothing to see in that boring town.' }, correctKey: 'D', correctText: 'There is nothing to see in that boring town.', explanation: "**'Nothing'** expresses a negative idea (zero things) in an affirmative sentence.", level: 'B1' },
+            { id: 10, deck: 'yellow', topic: 'IP: Any- (Conditional)', question: 'If **( )** calls, tell them I\'m busy.', options: { A: 'If everyone calls, tell them I\'m busy.', B: 'If someone calls, tell them I\'m busy.', C: 'If anyone calls, tell them I\'m busy.', D: 'If no one calls, tell them I\'m busy.' }, correctKey: 'C', correctText: 'If anyone calls, tell them I\'m busy.', explanation: "**'Anyone'** is used in conditional sentences (starting with *If*).", level: 'B1' },
+            { id: 11, deck: 'blue', topic: 'Quantifiers: None', question: 'We asked five experts for help. **( )** could solve the problem.', options: { A: 'All of them could solve the problem.', B: 'Some of them could solve the problem.', C: 'None of them could solve the problem.', D: 'Anyone could solve the problem.' }, correctKey: 'C', correctText: 'None of them could solve the problem.', explanation: "**'None of them'** refers to zero members of the group.", level: 'B1' },
+            { id: 12, deck: 'violet', topic: 'IP: Every- (Place)', question: 'This is a famous chain. You can find their restaurants **( )** in the country.', options: { A: 'You can find their restaurants somewhere in the country.', B: 'You can find their restaurants anywhere in the country.', C: 'You can find their restaurants nowhere in the country.', D: 'You can find their restaurants everywhere in the country.' }, correctKey: 'D', correctText: 'You can find their restaurants everywhere in the country.', explanation: "**'Everywhere'** means in all places, fitting the context of a famous chain.", level: 'B1' },
+            { id: 13, deck: 'yellow', topic: 'IP: Some- (Place)', question: 'I think I left my jacket **( )** in the office.', options: { A: 'I think I left my jacket everywhere in the office.', B: 'I think I left my jacket anywhere in the office.', C: 'I think I left my jacket nowhere in the office.', D: 'I think I left my jacket somewhere in the office.' }, correctKey: 'D', correctText: 'I think I left my jacket somewhere in the office.', explanation: "**'Somewhere'** refers to an unknown, unspecified place in the affirmative sentence.", level: 'B1' },
+            { id: 14, deck: 'red', topic: 'IP: Negative (Any-)', question: 'He doesn\'t know **( )** about the new project.', options: { A: 'He doesn\'t know nothing about the new project.', B: 'He doesn\'t know anything about the new project.', C: 'He doesn\'t know something about the new project.', D: 'He doesn\'t know everything about the new project.' }, correctKey: 'B', correctText: 'He doesn\'t know anything about the new project.', explanation: 'The negative verb (*doesn\'t know*) requires the **any-** form (*anything*).', level: 'B1' },
+            { id: 15, deck: 'blue', topic: 'Quantifiers: Any', question: 'Are **( )** of those documents ready for signature?', options: { A: 'Are all of those documents ready for signature?', B: 'Are some of those documents ready for signature?', C: 'Are none of those documents ready for signature?', D: 'Are any of them ready for signature?' }, correctKey: 'D', correctText: 'Are any of them ready for signature?', explanation: "**'Any of them'** is commonly used in questions when referring back to a specific set of items.", level: 'B1' },
+            { id: 16, deck: 'red', topic: 'IP: Double Negative Error', question: 'Find the correct sentence: I couldn\'t find **( )** to sit down.', options: { A: 'I couldn\'t find anything to sit down.', B: 'I couldn\'t find nothing to sit down.', C: 'I couldn\'t find somewhere to sit down.', D: 'I couldn\'t find no one to sit down.' }, correctKey: 'A', correctText: 'I couldn\'t find anything to sit down.', explanation: 'In English, avoid double negatives. Use the **any-** form with a negative verb.', level: 'B1' },
+            { id: 17, deck: 'violet', topic: 'IP: Every- (Universal)', question: 'The instructions were clear. **( )** understood what to do.', options: { A: 'Someone understood what to do.', B: 'Everyone understood what to do.', C: 'Anyone understood what to do.', D: 'No one understood what to do.' }, correctKey: 'B', correctText: 'Everyone understood what to do.', explanation: 'Since the instructions were clear, it implies that **all people** understood.', level: 'B1' },
+            { id: 18, deck: 'yellow', topic: 'IP: Some- (Person)', question: 'I saw **( )** I know in the supermarket yesterday.', options: { A: 'I saw everyone I know in the supermarket yesterday.', B: 'I saw someone I know in the supermarket yesterday.', C: 'I saw no one I know in the supermarket yesterday.', D: 'I saw anyone I know in the supermarket yesterday.' }, correctKey: 'B', correctText: 'I saw someone I know in the supermarket yesterday.', explanation: "**'Someone'** refers to an unknown person in the affirmative statement.", level: 'B1' },
+            { id: 19, deck: 'blue', topic: 'Quantifiers: None', question: 'Out of the ten job applicants, **( )** had the required experience.', options: { A: 'All of them had the required experience.', B: 'Some of them had the required experience.', C: 'None of them had the required experience.', D: 'Anything had the required experience.' }, correctKey: 'C', correctText: 'None of them had the required experience.', explanation: "**'None of them'** is used to say zero people out of the group possessed the experience.", level: 'B1' },
+            { id: 20, deck: 'cyan', topic: 'IP: No- (Place)', question: 'The countryside is so peaceful. There is **( )** to hear but the birds.', options: { A: 'There is anywhere to hear but the birds.', B: 'There is somewhere to hear but the birds.', C: 'There is everywhere to hear but the birds.', D: 'There is nowhere to hear but the birds.' }, correctKey: 'D', correctText: 'There is nowhere to hear but the birds.', explanation: "**'Nowhere'** is used to say 'not any place' in an affirmative sentence.", level: 'B1' },
+            { id: 21, deck: 'red', topic: 'IP: Any- (After negative)', question: 'We didn\'t go **( )** exciting on our last holiday.', options: { A: 'We didn\'t go somewhere exciting on our last holiday.', B: 'We didn\'t go nowhere exciting on our last holiday.', C: 'We didn\'t go anywhere exciting on our last holiday.', D: 'We didn\'t go everywhere exciting on our last holiday.' }, correctKey: 'C', correctText: 'We didn\'t go anywhere exciting on our last holiday.', explanation: 'The negative verb (*didn\'t go*) requires the **any-** form (*anywhere*).', level: 'B1' },
+            { id: 22, deck: 'yellow', topic: 'IP: Some- (Question - Offer)', question: 'Would you like **( )** to drink?', options: { A: 'Would you like something to drink?', B: 'Would you like anything to drink?', C: 'Would you like everything to drink?', D: 'Would you like nothing to drink?' }, correctKey: 'A', correctText: 'Would you like something to drink?', explanation: "Use **'something'** in questions when making an offer or request (expecting a 'yes' answer).", level: 'B1' },
+            { id: 23, deck: 'blue', topic: 'Quantifiers: All', question: 'My sisters are coming to visit. **( )** will arrive on Tuesday.', options: { A: 'All of them will arrive on Tuesday.', B: 'Some of them will arrive on Tuesday.', C: 'None of them will arrive on Tuesday.', D: 'Anyone will arrive on Tuesday.' }, correctKey: 'A', correctText: 'All of them will arrive on Tuesday.', explanation: "**'All of them'** refers to the entire group (*My sisters*).", level: 'B1' },
+            { id: 24, deck: 'cyan', topic: 'IP: Every- vs No-', question: 'We tried to contact the company, but **( )** answered the phone.', options: { A: 'Everyone answered the phone.', B: 'Someone answered the phone.', C: 'No one answered the phone.', D: 'Anyone answered the phone.' }, correctKey: 'C', correctText: 'No one answered the phone.', explanation: 'The context suggests zero people answered the phone.', level: 'B1' },
+            { id: 25, deck: 'yellow', topic: 'IP: Some- vs Any- (Affirmative)', question: 'I need to go to **( )** quiet to study.', options: { A: 'I need to go to everywhere quiet to study.', B: 'I need to go to anywhere quiet to study.', C: 'I need to go to nowhere quiet to study.', D: 'I need to go to somewhere quiet to study.' }, correctKey: 'D', correctText: 'I need to go to somewhere quiet to study.', explanation: "**'Somewhere'** is used in affirmative statements to mean an unknown location.", level: 'B1' },
+            { id: 26, deck: 'blue', topic: 'Quantifiers: Some', question: 'I have three meetings this afternoon. **( )** start at 2 p.m.', options: { A: 'All of them start at 2 p.m.', B: 'Some of them start at 2 p.m.', C: 'None of them start at 2 p.m.', D: 'Something start at 2 p.m.' }, correctKey: 'B', correctText: 'Some of them start at 2 p.m.', explanation: "**'Some of them'** refers to a portion of the group (*three meetings*).", level: 'B1' },
+            { id: 27, deck: 'cyan', topic: 'IP: Negative (No-)', question: 'There was **( )** wrong with the computer, so I used it.', options: { A: 'There was anything wrong with the computer, so I used it.', B: 'There was somewhere wrong with the computer, so I used it.', C: 'There was everything wrong with the computer, so I used it.', D: 'There was nothing wrong with the computer, so I used it.' }, correctKey: 'D', correctText: 'There was nothing wrong with the computer, so I used it.', explanation: 'The sentence continues with an affirmative outcome, so the negative must be expressed by **nothing**.', level: 'B1' },
+            { id: 28, deck: 'red', topic: 'IP: Question (Any-)', question: 'Is **( )** in the box that belongs to me?', options: { A: 'Is something in the box that belongs to me?', B: 'Is everything in the box that belongs to me?', C: 'Is anything in the box that belongs to me?', D: 'Is nothing in the box that belongs to me?' }, correctKey: 'C', correctText: 'Is anything in the box that belongs to me?', explanation: "**'Anything'** is the standard pronoun for things in an uncertain question.", level: 'B1' },
+            { id: 29, deck: 'violet', topic: 'IP: Every- (Thing)', question: 'The server crashed and we lost **( )** of our unsaved work.', options: { A: 'The server crashed and we lost something of our unsaved work.', B: 'The server crashed and we lost anywhere of our unsaved work.', C: 'The server crashed and we lost everything of our unsaved work.', D: 'The server crashed and we lost nothing of our unsaved work.' }, correctKey: 'C', correctText: 'The server crashed and we lost everything of our unsaved work.', explanation: "**'Everything'** means all things, implying total loss.", level: 'B1' },
+            { id: 30, deck: 'yellow', topic: 'Quantifiers: Any', question: 'If you see **( )** of your friends, tell them I said hello.', options: { A: 'If you see all of your friends, tell them I said hello.', B: 'If you see none of your friends, tell them I said hello.', C: 'If you see any of them, tell them I said hello.', D: 'If you see someone of your friends, tell them I said hello.' }, correctKey: 'C', correctText: 'If you see any of them, tell them I said hello.', explanation: "**'Any of them'** is used in conditional clauses (*If you see...*) to refer to any person from the group.", level: 'B1' },
+            { id: 31, deck: 'yellow', topic: 'IP: Some- vs No- (Affirmative)', question: 'I heard **( )** calling my name from the street.', options: { A: 'I heard everyone calling my name from the street.', B: 'I heard someone calling my name from the street.', C: 'I heard no one calling my name from the street.', D: 'I heard anyone calling my name from the street.' }, correctKey: 'B', correctText: 'I heard someone calling my name from the street.', explanation: 'The speaker heard an unknown person, so **someone** is correct.', level: 'B1' },
+            { id: 32, deck: 'cyan', topic: 'IP: Negative (No-)', question: 'I couldn\'t eat the meal because it had **( )** salt.', options: { A: 'I couldn\'t eat the meal because it had anything salt.', B: 'I couldn\'t eat the meal because it had everything salt.', C: 'I couldn\'t eat the meal because it had no salt.', D: 'I couldn\'t eat the meal because it had some salt.' }, correctKey: 'C', correctText: 'I couldn\'t eat the meal because it had no salt.', explanation: 'Using the adjective **no** before the noun (*salt*) is the idiomatic negative without an auxiliary verb.', level: 'B1' },
+            { id: 33, deck: 'blue', topic: 'Quantifiers: Both', question: 'I have two pens. **( )** work, but the blue one is nearly out of ink.', options: { A: 'None of them work, but the blue one is nearly out of ink.', B: 'Both of them work, but the blue one is nearly out of ink.', C: 'One of them works, but the blue one is nearly out of ink.', D: 'Some of them work, but the blue one is nearly out of ink.' }, correctKey: 'B', correctText: 'Both of them work, but the blue one is nearly out of ink.', explanation: 'When referring to a specific group of two, **Both of them** is the best quantifier.', level: 'B1' },
+            { id: 34, deck: 'red', topic: 'IP: Any- (Affirmative meaning)', question: 'Take a seat. You can sit **( )** you like.', options: { A: 'You can sit somewhere you like.', B: 'You can sit nowhere you like.', C: 'You can sit everywhere you like.', D: 'You can sit anywhere you like.' }, correctKey: 'D', correctText: 'You can sit anywhere you like.', explanation: "In this affirmative context, **'anywhere'** means 'it doesn't matter where'.", level: 'B1' },
+            { id: 35, deck: 'violet', topic: 'IP: Every- (Universal)', question: 'The announcement was heard by **( )** in the building.', options: { A: 'Everyone in the building.', B: 'someone in the building.', C: 'anyone in the building.', D: 'no one in the building.' }, correctKey: 'A', correctText: 'Everyone in the building.', explanation: '**Everyone** implies the announcement reached all people.', level: 'B1' },
+            { id: 36, deck: 'red', topic: 'IP: Some- vs Any- (Question - Unknown)', question: 'Did you leave **( )** important in the locker room?', options: { A: 'Did you leave something important in the locker room?', B: 'Did you leave anything important in the locker room?', C: 'Did you leave everywhere important in the locker room?', D: 'Did you leave nothing important in the locker room.' }, correctKey: 'B', correctText: 'Did you leave anything important in the locker room?', explanation: "**'Anything'** is the standard pronoun for things in an uncertain question.", level: 'B1' },
+            { id: 37, deck: 'blue', topic: 'Quantifiers: None vs No one', question: 'There were ten employees in the meeting. **( )** agreed with the new policy.', options: { A: 'All of them agreed with the new policy.', B: 'Someone agreed with the new policy.', C: 'None of them agreed with the new policy.', D: 'Everyone agreed with the new policy.' }, correctKey: 'C', correctText: 'None of them agreed with the new policy.', explanation: 'When referring back to a specific group of people (*ten employees*), **None of them** is the correct quantifier for zero people.', level: 'B1' },
+            { id: 38, deck: 'cyan', topic: 'IP: No- (Subject)', question: 'Since the network is down, **( )** can access the shared files.', options: { A: 'Everyone can access the shared files.', B: 'Someone can access the shared files.', C: 'Anyone can access the shared files.', D: 'No one can access the shared files.' }, correctKey: 'D', correctText: 'No one can access the shared files.', explanation: '**No one** indicates zero people can perform the action.', level: 'B1' },
+            { id: 39, deck: 'yellow', topic: 'IP: Any- (Affirmative - Choice)', question: 'Just choose **( )** topic you prefer for your presentation.', options: { A: 'Just choose something topic you prefer for your presentation.', B: 'Just choose nowhere topic you prefer for your presentation.', C: 'Just choose any topic you prefer for your presentation.', D: 'Just choose every topic you prefer for your presentation.' }, correctKey: 'C', correctText: 'Just choose any topic you prefer for your presentation.', explanation: 'The adjective **any** (followed by a noun) is used in affirmative sentences to mean \'it doesn\'t matter which\'.', level: 'B1' },
+            { id: 40, deck: 'violet', topic: 'IP: Every- (Universal)', question: 'I visit that shop every day. I buy **( )** I need there.', options: { A: 'I buy something I need there.', B: 'I buy anywhere I need there.', C: 'I buy someone I need there.', D: 'I buy everything I need there.' }, correctKey: 'D', correctText: 'I buy everything I need there.', explanation: "**'Everything'** implies purchasing all items that are necessary.", level: 'B1' },
+            
+            // --- New 10 Questions ---
+            { id: 41, deck: 'red', topic: 'Quantifiers: Few/Little', question: 'He has **( )** money left after paying rent; maybe just a few dollars.', options: { A: 'He has little money left after paying rent.', B: 'He has few money left after paying rent.', C: 'He has many money left after paying rent.', D: 'He has much money left after paying rent.' }, correctKey: 'A', correctText: 'He has little money left after paying rent.', explanation: "Use **'little'** with uncountable nouns like *money* to mean a small amount.", level: 'B2' },
+            { id: 42, deck: 'violet', topic: 'IP: Every- (Singular Verb)', question: 'After the crash, **( )** of the cars **( )** totaled.', options: { A: 'Everyone of the cars are totaled.', B: 'Every one of the cars was totaled.', C: 'All of the cars were totaled.', D: 'Something of the cars was totaled.' }, correctKey: 'B', correctText: 'Every one of the cars was totaled.', explanation: "**'Every one'** is treated as singular and requires the singular verb *was*.", level: 'B2' },
+            { id: 43, deck: 'blue', topic: 'Quantifiers: Most', question: 'There are fifty students in the class. **( )** are present, but five are missing.', options: { A: 'All of them are present, but five are missing.', B: 'None of them are present, but five are missing.', C: 'Some of them are present, but five are missing.', D: 'Most of them are present, but five are missing.' }, correctKey: 'D', correctText: 'Most of them are present, but five are missing.', explanation: "**'Most of them'** refers to the majority of the group (45 out of 50).", level: 'B1' },
+            { id: 44, deck: 'cyan', topic: 'IP: No- (Affirmative use)', question: 'I told you **( )** to worry about; the problem is solved.', options: { A: 'I told you something to worry about.', B: 'I told you anything to worry about.', C: 'I told you nothing to worry about.', D: 'I told you everywhere to worry about.' }, correctKey: 'C', correctText: 'I told you nothing to worry about.', explanation: "**'Nothing'** is used in the affirmative sentence to convey the negative meaning of 'zero things'.", level: 'B1' },
+            { id: 45, deck: 'yellow', topic: 'IP: Any- (Affirmative/Choice)', question: 'I don\'t care which road we take. **( )** road will get us there.', options: { A: 'Something road will get us there.', B: 'No road will get us there.', C: 'Any road will get us there.', D: 'Every road will get us there.' }, correctKey: 'C', correctText: 'Any road will get us there.', explanation: "The adjective **'any'** means 'it doesn't matter which' in an affirmative context.", level: 'B1' },
+            { id: 46, deck: 'red', topic: 'IP: Negative (Any-)', question: 'The new manager hasn\'t hired **( )** to fill the vacant positions.', options: { A: 'The new manager hasn\'t hired someone to fill the vacant positions.', B: 'The new manager hasn\'t hired no one to fill the vacant positions.', C: 'The new manager hasn\'t hired everyone to fill the vacant positions.', D: 'The new manager hasn\'t hired anyone to fill the vacant positions.' }, correctKey: 'D', correctText: 'The new manager hasn\'t hired anyone to fill the vacant positions.', explanation: 'The negative verb (*hasn\'t hired*) requires the **any-** form (*anyone*).', level: 'B1' },
+            { id: 47, deck: 'violet', topic: 'IP: Every- (Place/Thing)', question: 'We checked **( )** room in the hotel, but the key wasn\'t **( )**.', options: { A: 'We checked every room in the hotel, but the key wasn\'t anywhere.', B: 'We checked all room in the hotel, but the key wasn\'t somewhere.', C: 'We checked something room in the hotel, but the key wasn\'t nothing.', D: 'We checked no room in the hotel, but the key wasn\'t somewhere.' }, correctKey: 'A', correctText: 'We checked every room in the hotel, but the key wasn\'t anywhere.', explanation: "**'Every'** is used before the singular noun *room*. **'Anywhere'** is used after the negative verb (*wasn't*).", level: 'B2' },
+            { id: 48, deck: 'cyan', topic: 'Quantifiers: Much/Many', question: 'I don\'t have **( )** friends who like modern art.', options: { A: 'I don\'t have much friends who like modern art.', B: 'I don\'t have little friends who like modern art.', C: 'I don\'t have many friends who like modern art.', D: 'I don\'t have every friends who like modern art.' }, correctKey: 'C', correctText: 'I don\'t have many friends who like modern art.', explanation: "Use **'many'** with countable nouns like *friends* (often in negatives and questions).", level: 'B1' },
+            { id: 49, deck: 'cyan', topic: 'IP: No- (Thing/Place)', question: 'The lecture hall was so quiet. There was **( )** making **( )** noise.', options: { A: 'There was anyone making everything noise.', B: 'There was no one making any noise.', C: 'There was someone making no noise.', D: 'There was everyone making nothing noise.' }, correctKey: 'B', correctText: 'There was no one making any noise.', explanation: "**'No one'** makes the first part negative. The second part requires **'any'** because the concept is already negative.", level: 'B2' },
+            { id: 50, deck: 'yellow', topic: 'IP: Some- (Affirmative/Request)', question: 'Could you please bring me **( )** water?', options: { A: 'Could you please bring me some water?', B: 'Could you please bring me any water?', C: 'Could you please bring me no water?', D: 'Could you please bring me every water.' }, correctKey: 'A', correctText: 'Could you please bring me some water?', explanation: "Use **'some'** when making a request or offer (expecting a positive response).", level: 'B1' }
+        ];
+
+        // --- Core Logic ---
+        
+        /**
+         * Renders the 5 deck selection cards on the main screen.
+         */
+        function renderDeckSelector() {
+            deckSelectorEl.innerHTML = '';
+            DECK_MAP.forEach(deck => {
+                const card = document.createElement('div');
+                // Use cardStatus[c.id] === 'mastered' for filtering
+                const remainingInDeck = CARD_DECK.filter(c => c.deck === deck.id && cardStatus[c.id] !== 'mastered').length;
+                
+                card.id = `deck-card-${deck.id}`;
+                card.className = `deck-card ${remainingInDeck === 0 ? 'disabled' : ''} hover:border-gray-300`;
+                card.style.setProperty('--color', deck.color);
+                
+                // Clicking a deck immediately selects it and calls drawCard()
+                card.onclick = remainingInDeck > 0 ? () => window.selectDeck(deck.id) : null;
+                
+                card.innerHTML = `
+                    <div style="color: ${deck.color};" class="text-5xl mb-2">${deck.icon}</div>
+                    <h3 class="text-xl font-extrabold mb-1">${deck.name}</h3>
+                    <p class="text-sm text-gray-500 mb-2">${deck.description}</p>
+                    <p class="text-base font-semibold text-gray-700">
+                        Cards Left: <span style="color: ${deck.color};">${remainingInDeck}</span> / 10
+                    </p>
+                `;
+                deckSelectorEl.appendChild(card);
+            });
+        }
+
+        /**
+         * Sets the active deck, prepares the card status, and immediately draws one card.
+         * @param {string} deckId - The ID of the deck selected ('red', 'yellow', etc.).
+         */
+        window.selectDeck = (deckId) => {
+            activeDeckId = deckId;
+            const deck = DECK_MAP.find(d => d.id === deckId);
+
+            // Update modal header color
+            modalHeaderEl.style.backgroundImage = `linear-gradient(to right, ${deck.color}, var(--color-secondary))`; 
+            
+            // Mark all cards in the active deck as 'remaining' if they weren't before
+            const currentDeckCards = CARD_DECK.filter(c => c.deck === activeDeckId);
+            currentDeckCards.forEach(card => {
+                if (cardStatus[card.id] === undefined) {
+                    cardStatus[card.id] = 'remaining';
+                }
+            });
+
+            // Hide the selector area while the modal is open
+            deckSelectionAreaEl.classList.add('hidden');
+            
+            // Immediately draw the first card
+            window.drawCard();
+        }
+
+        /**
+         * Switches back to the deck selection screen and re-renders card counts.
+         */
+        window.showDeckSelector = () => {
+            deckSelectionAreaEl.classList.remove('hidden');
+            deckStatusEl.className = 'mt-8 p-4 bg-indigo-100 text-indigo-800 rounded-lg text-sm font-medium w-full text-center shadow-md';
+            deckStatusEl.textContent = `You are viewing the main deck selection.`;
+            activeDeckId = null;
+            renderDeckSelector(); // Re-render to show updated card counts
+        }
+
+        /**
+         * Draws a random card from the active deck's remaining pool.
+         */
+        window.drawCard = () => {
+            const remainingInDeck = CARD_DECK.filter(c => c.deck === activeDeckId && cardStatus[c.id] === 'remaining');
+
+            if (remainingInDeck.length === 0) {
+                // If the entire deck is done, reset the deck and show selector
+                const deckName = DECK_MAP.find(d => d.id === activeDeckId).name;
+                deckStatusEl.className = 'mt-8 p-4 bg-yellow-100 text-yellow-800 rounded-lg text-sm font-medium w-full text-center shadow-md';
+                deckStatusEl.textContent = `All 10 cards in the ${deckName} have been mastered! Returning to selection.`;
+                questionModal.classList.add('hidden');
+                window.showDeckSelector();
+                return;
+            }
+
+            // Reset modal state
+            let answerChecked = false;
+            closeModalButton.classList.add('hidden');
+            feedbackContainer.classList.add('hidden');
+            
+            // Pick a random remaining card
+            const randomIndex = Math.floor(Math.random() * remainingInDeck.length);
+            currentCard = remainingInDeck[randomIndex];
+
+            // Display modal content
+            document.getElementById('cardId').textContent = currentCard.id;
+            document.getElementById('cardTopic').textContent = currentCard.topic;
+            document.getElementById('cardLevel').textContent = currentCard.level;
+            document.getElementById('cardQuestion').innerHTML = currentCard.question.replace(/(\*\*)/g, '<em>').replace(/(\*\*)/g, '</em>');
+            
+            // Re-enable selection logic
+            window.selectOption = (selectedEl, key) => {
+                if (answerChecked) return;
+                checkAnswer(key);
+            }
+
+            optionsContainer.innerHTML = '';
+
+            // Inject clickable buttons for options
+            Object.entries(currentCard.options).forEach(([key, value]) => {
+                const optionEl = document.createElement('button');
+                optionEl.type = 'button';
+                optionEl.className = 'option-button';
+                optionEl.setAttribute('data-key', key);
+                optionEl.onclick = () => window.selectOption(optionEl, key);
+                optionEl.innerHTML = `<span class="option-key">${key})</span> <span class="text-gray-800">${value}</span>`;
+                optionsContainer.appendChild(optionEl);
+            });
+
+            questionModal.classList.remove('hidden');
+        }
+
+        /**
+         * Checks the submitted answer against the correct key and updates the UI.
+         * @param {string} submittedKey - The option key submitted by the user.
+         */
+        function checkAnswer(submittedKey) {
+            let isCorrect = (submittedKey === currentCard.correctKey);
+            
+            // Disable further checks
+            window.selectOption = () => {}; 
+            
+            // Hide the default empty feedback area
+            document.getElementById('checkFeedback').textContent = '';
+
+            // Give visual feedback on all options and disable them
+            document.querySelectorAll('.option-button').forEach(btn => {
+                const optionKey = btn.getAttribute('data-key');
+                btn.disabled = true; // Disable all options after submission
+                
+                btn.classList.remove('hover:bg-f3f4f6', 'hover:border-var(--color-secondary)');
+
+                if (optionKey === currentCard.correctKey) {
+                    btn.classList.add('correct');
+                } else if (optionKey === submittedKey) {
+                    btn.classList.add('incorrect');
+                }
+            });
+
+            // Update main status area
+            closeModalButton.classList.remove('hidden');
+
+            if (isCorrect) {
+                // SUCCESS: Mark card as mastered
+                cardStatus[currentCard.id] = 'mastered';
+                
+                // Show modal feedback
+                feedbackContainer.classList.remove('hidden');
+                feedbackContainer.classList.remove('bg-red-50', 'border-red-300');
+                feedbackContainer.classList.add('bg-green-50', 'border-green-300');
+                feedbackTitle.textContent = "✅ Correct Answer!";
+                feedbackExplanation.innerHTML = `**Explanation:** ${currentCard.explanation}`;
+
+                deckStatusEl.className = 'mt-8 p-4 bg-green-100 text-green-800 rounded-lg text-sm font-medium w-full text-center shadow-md';
+                deckStatusEl.textContent = `Card ${currentCard.id} mastered! Returning to selection.`;
+
+            } else {
+                // FAILURE: Card remains 'remaining'
+                
+                // Show modal feedback
+                feedbackContainer.classList.remove('hidden');
+                feedbackContainer.classList.remove('bg-green-50', 'border-green-300');
+                feedbackContainer.classList.add('bg-red-50', 'border-red-300');
+                feedbackTitle.textContent = "❌ Incorrect. Review the rule below.";
+                feedbackExplanation.innerHTML = `The correct option was: **${currentCard.correctText}**.<br> **Rule:** ${currentCard.explanation}`;
+
+                deckStatusEl.className = 'mt-8 p-4 bg-red-100 text-red-700 rounded-lg text-sm font-medium w-full text-center shadow-md';
+                deckStatusEl.textContent = `Review the rule and try a new card! Returning to selection.`;
+            }
+        }
+
+        window.closeQuestionModal = () => {
+            questionModal.classList.add('hidden');
+            currentCard = null;
+            // Always return to the deck selector after answering one question
+            window.showDeckSelector();
+        }
+
+        // Initial setup
+        window.onload = renderDeckSelector;
+    </script>
+
+</body>
+</html>
